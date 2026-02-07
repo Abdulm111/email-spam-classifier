@@ -1,6 +1,8 @@
 import numpy as np 
 import pandas as pd
 import re
+import pickle
+import os 
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.naive_bayes import MultinomialNB
@@ -149,6 +151,39 @@ def evaluate_model(model, X_test_vec, y_test) :
     # Return y_pred
     return y_pred
 
+def save_model(model,vectorizer,filepath='models/') :
+    # Save the trained model using pickle
+    with open(filepath+"naive_bayes_model.pkl",'wb') as f :
+        pickle.dump(model,f)
+    # Save the vectorizer using pickle
+    with open(filepath+"vectorizer.pkl",'wb') as f :
+        pickle.dump(vectorizer,f)
+    # Print confirmation with file locations
+    print(f" Model saved to: {filepath}naive_bayes_model.pkl")
+    print(f" Vectorizer saved to: {filepath}vectorizer.pkl")
+
+def load_model(filepath='models/') :
+    # Load the model from pickle file
+    with open(filepath + 'naive_bayes_model.pkl', 'rb') as f:
+       model = pickle.load(f)
+    # Load the vectorizer from pickle file
+    with open(filepath + 'vectorizer.pkl', 'rb') as f:
+       vectorizer = pickle.load(f)
+    # Return model, vectorizer
+    return model, vectorizer
+
+def predict_message(message, model, vectorizer) :
+    # Preprocess the input message
+    cleaned_message = preprocess_text(message)
+    # Vectorize the message 
+    message_vec = vectorizer.transform([cleaned_message])
+    # Predict using the model
+    prediction = model.predict(message_vec)[0]
+    # Get probability scores
+    probability = model.predict_proba(message_vec)[0]
+    #  Return prediction (0 or 1) and probability
+    return prediction , probability
+
 if __name__ == "__main__":
     # Call the load_data function to get the dataset
     df = load_data()
@@ -167,4 +202,24 @@ if __name__ == "__main__":
     # Call the evaluate_model function to evaluate the model
     y_pred = evaluate_model(model, X_test_vec, y_test)
 
-    print("Step 4 complete ")
+    # Call the save_model function to save the trained model and vectorizer
+    save_model(model, vectorizer)
+
+    # Test messages
+    test_messages = [
+        "Congratulations! You won a free iPhone! Click here now!",
+        "Hey, are we still meeting tomorrow at 3pm?",
+        "URGENT: Your account has been compromised. Click to verify.",
+        "Can you send me the project report by end of day?"
+    ]
+
+    print("\n TESTING PREDICTIONS")
+    for msg in test_messages:
+        pred, prob = predict_message(msg, model, vectorizer)
+        label = " SPAM" if pred == 1 else " HAM (Not Spam)"
+        confidence = prob[pred] * 100
+        print(f'\nMessage: "{msg[:50]}..."')
+        print(f"Prediction: {label}")
+        print(f"Confidence: {confidence:.2f}%")
+
+    print("Step 5 complete ")
